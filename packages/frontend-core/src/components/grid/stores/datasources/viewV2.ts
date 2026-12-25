@@ -136,6 +136,7 @@ export const initialise = (context: StoreContext) => {
     rows,
     filter,
     inlineFilters,
+    transientFilters,
     allFilters,
     subscribe,
     viewV2,
@@ -264,9 +265,9 @@ export const initialise = (context: StoreContext) => {
       })
     )
 
-    // Keep fetch up to date with inline filters when in the data section
+    // Keep fetch up to date with transient filters when in the data section
     unsubscribers.push(
-      inlineFilters.subscribe($inlineFilters => {
+      transientFilters.subscribe($transientFilters => {
         if (!get(config).canSaveSchema) {
           return
         }
@@ -275,7 +276,7 @@ export const initialise = (context: StoreContext) => {
           return
         }
         $fetch.update({
-          filter: $inlineFilters,
+          filter: $transientFilters,
         })
       })
     )

@@ -230,6 +230,30 @@ describe("SQL filter parameterization", () => {
     }
   )
 
+  it.each([
+    { type: FieldType.OPTIONS, externalType: "USER-DEFINED" },
+    { type: FieldType.STRING, externalType: "inet" },
+    { type: FieldType.STRING, externalType: "text" },
+  ])(
+    "casts PostgreSQL $externalType columns to text for fuzzy filters",
+    ({ type, externalType }) => {
+      const table = buildTable({
+        kind: {
+          name: "kind",
+          type,
+          externalType,
+          constraints: baseConstraints,
+        },
+      })
+      const query = buildQuery(table, { fuzzy: { kind: "act" } })
+
+      const result = new Sql(SqlClient.POSTGRES)._query(query) as SqlQuery
+
+      expect(result.sql).toContain('"tbl"."kind"::text ilike $1')
+      expect(result.bindings).toEqual(["%act%", 25])
+    }
+  )
+
   it("keeps native UUID equality comparisons", () => {
     const table = buildTable({
       person_id: {

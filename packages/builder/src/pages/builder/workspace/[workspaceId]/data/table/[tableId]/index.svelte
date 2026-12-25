@@ -30,6 +30,7 @@
   import GridAutomationsButton from "@/components/backend/DataTable/buttons/grid/GridAutomationsButton.svelte"
   import GridRowActionsButton from "@/components/backend/DataTable/buttons/grid/GridRowActionsButton.svelte"
   import GridDevProdSwitcher from "@/components/backend/DataTable/buttons/grid/GridDevProdSwitcher.svelte"
+  import GridSearch from "@/components/backend/DataTable/buttons/grid/GridSearch.svelte"
   import GridDevWarning from "@/components/backend/DataTable/alert/grid/GridDevWarning.svelte"
   import PublicAccessWarning from "@/components/common/PublicAccessWarning.svelte"
   import { createPublicResourceStatus } from "@/helpers/publicResourceStatus"
@@ -415,6 +416,7 @@
           {/if}
         </svelte:fragment>
         <svelte:fragment slot="controls-right">
+          <GridSearch />
           <GridDevProdSwitcher />
         </svelte:fragment>
         <svelte:fragment slot="banner">

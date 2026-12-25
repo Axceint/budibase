@@ -29,7 +29,7 @@
     refreshing,
     config,
     filter,
-    inlineFilters,
+    transientFilters,
     columnRenderMap,
     visibleColumns,
     scrollTop,
@@ -165,7 +165,7 @@
   condition={hasNoRows &&
     $loaded &&
     !$filter?.length &&
-    !$inlineFilters?.length &&
+    !$transientFilters &&
     !$refreshing}
   type={TooltipType.Info}
 >

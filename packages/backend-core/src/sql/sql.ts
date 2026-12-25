@@ -862,11 +862,8 @@ class InternalBuilder {
           `%${value.toLowerCase()}%`,
         ])
       }
-      if (
-        this.SPECIAL_SELECT_CASES.POSTGRES_UUID(
-          this.getPostgresTextFilterSchema(key)
-        )
-      ) {
+      // Types like enum, uuid and inet have no ilike operator in Postgres
+      if (this.client === SqlClient.POSTGRES) {
         return q.whereRaw(`??::text ilike ?`, [
           this.rawQuotedIdentifier(key),
           `%${value}%`,

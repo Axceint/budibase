@@ -22,6 +22,7 @@
   import GridRowActionsButton from "@/components/backend/DataTable/buttons/grid/GridRowActionsButton.svelte"
   import GridViewCalculationButton from "@/components/backend/DataTable/buttons/grid/GridViewCalculationButton.svelte"
   import GridDevProdSwitcher from "@/components/backend/DataTable/buttons/grid/GridDevProdSwitcher.svelte"
+  import GridSearch from "@/components/backend/DataTable/buttons/grid/GridSearch.svelte"
   import { ViewV2Type, DataEnvironmentMode, type Row } from "@budibase/types"
   import GridDevWarning from "@/components/backend/DataTable/alert/grid/GridDevWarning.svelte"
   import PublicAccessWarning from "@/components/common/PublicAccessWarning.svelte"
@@ -166,6 +167,7 @@
         {/if}
       </svelte:fragment>
       <svelte:fragment slot="controls-right">
+        <GridSearch />
         <GridDevProdSwitcher />
       </svelte:fragment>
       <svelte:fragment slot="banner">
