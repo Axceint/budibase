@@ -167,7 +167,6 @@
         {/if}
       </svelte:fragment>
       <svelte:fragment slot="controls-right">
-        <GridSearch />
         <GridDevProdSwitcher />
       </svelte:fragment>
       <svelte:fragment slot="banner">
@@ -175,6 +174,7 @@
           <PublicAccessWarning resource="view" />
         {/if}
       </svelte:fragment>
+      <GridSearch />
       <GridCreateEditRowModal />
       {#if !isProductionMode && canSwitchToProduction}
         <GridDevWarning />

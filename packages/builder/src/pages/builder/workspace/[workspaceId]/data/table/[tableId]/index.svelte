@@ -416,7 +416,6 @@
           {/if}
         </svelte:fragment>
         <svelte:fragment slot="controls-right">
-          <GridSearch />
           <GridDevProdSwitcher />
         </svelte:fragment>
         <svelte:fragment slot="banner">
@@ -432,6 +431,8 @@
         <svelte:fragment slot="add-column">
           <GridAddColumnModal />
         </svelte:fragment>
+
+        <GridSearch />
 
         <!-- Listening to events for editing rows in modals -->
         {#if isUsersTable}

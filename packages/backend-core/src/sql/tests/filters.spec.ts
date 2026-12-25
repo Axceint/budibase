@@ -234,6 +234,7 @@ describe("SQL filter parameterization", () => {
     { type: FieldType.OPTIONS, externalType: "USER-DEFINED" },
     { type: FieldType.STRING, externalType: "inet" },
     { type: FieldType.STRING, externalType: "text" },
+    { type: FieldType.STRING, externalType: "ARRAY" },
   ])(
     "casts PostgreSQL $externalType columns to text for fuzzy filters",
     ({ type, externalType }) => {

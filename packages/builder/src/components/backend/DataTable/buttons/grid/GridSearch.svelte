@@ -1,35 +1,52 @@
 <script lang="ts">
-  import { getContext, tick } from "svelte"
-  import type { Writable } from "svelte/store"
+  import { getContext, onDestroy, tick } from "svelte"
+  import type { Readable, Writable } from "svelte/store"
   import { Search } from "@budibase/bbui"
   import { Utils } from "@budibase/frontend-core"
 
   interface GridContext {
     globalSearch: Writable<string>
+    datasource: Readable<unknown>
     ui: { actions: { blur: () => void } }
   }
 
-  const { globalSearch, ui } = getContext<GridContext>("grid")
+  const { globalSearch, datasource, ui } = getContext<GridContext>("grid")
 
-  // The grid clears the search when changing table
-  let value = $derived($globalSearch)
+  let value = $state("")
+  let open = $state(false)
   let inputRef = $state<HTMLInputElement>()
 
-  const updateSearch = Utils.debounce(
-    (search: string) => globalSearch.set(search),
-    250
-  )
+  const updateSearch = Utils.debounce(() => globalSearch.set(value), 250)
 
   const onChange = (search: string) => {
     value = search
-    updateSearch(search)
+    updateSearch()
   }
 
-  const onKeyDown = async (e: KeyboardEvent) => {
+  const show = async () => {
+    ui.actions.blur()
+    open = true
+    await tick()
+    inputRef?.focus()
+    inputRef?.select()
+  }
+
+  const close = async () => {
+    onChange("")
+    // Removing the input blurs it, which submits whatever it still contains
+    await tick()
+    open = false
+  }
+
+  const onBlur = () => {
+    if (!value) {
+      open = false
+    }
+  }
+
+  const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Escape" && inputRef && e.target === inputRef) {
-      onChange("")
-      await tick()
-      inputRef.blur()
+      close()
       return
     }
 
@@ -47,25 +64,36 @@
       return
     }
     e.preventDefault()
-    ui.actions.blur()
-    inputRef?.focus()
-    inputRef?.select()
+    show()
   }
+
+  // Changing table blurs the input, which would search the new table
+  onDestroy(datasource.subscribe(close))
 </script>
 
 <svelte:window onkeydown={onKeyDown} />
 
-<div class="search" data-grid-ignore>
-  <Search
-    bind:inputRef
-    {value}
-    placeholder="Search"
-    on:change={e => onChange(e.detail)}
-  />
-</div>
+{#if open}
+  <div class="search" data-grid-ignore>
+    <Search
+      bind:inputRef
+      {value}
+      placeholder="Search all columns"
+      on:change={e => onChange(e.detail)}
+      on:clear={close}
+      on:blur={onBlur}
+    />
+  </div>
+{/if}
 
 <style>
   .search {
-    width: 180px;
+    position: absolute;
+    top: calc(var(--controls-height) + 2px);
+    right: 8px;
+    width: 240px;
+    z-index: 20;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   }
 </style>

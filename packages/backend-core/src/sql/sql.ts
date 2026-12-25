@@ -546,6 +546,10 @@ class InternalBuilder {
           filter[key] = JSON.stringify(filter[key])
           continue
         }
+        // Fuzzy filters match against text, whatever the column type is
+        if (op === BasicOperator.FUZZY) {
+          continue
+        }
         const { column } = this.splitter.run(key)
         const schema = this.table.schema[column]
         if (!schema) {
