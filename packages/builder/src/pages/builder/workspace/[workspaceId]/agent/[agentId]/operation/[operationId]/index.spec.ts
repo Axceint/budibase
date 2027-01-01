@@ -33,6 +33,18 @@ const mocks = vi.hoisted(() => {
         defaultPrincipal: "requester",
       },
     },
+    secondTool: {
+      name: "list_rows",
+      runtimeBinding: "ta_orders_list_rows",
+      readableBinding: "budibase.Orders.list_rows",
+      readableName: "Orders.List Rows",
+      sourceType: "DATASOURCE_QUERY",
+      sourceLabel: "Budibase",
+      executionPolicy: {
+        mode: "configurable",
+        defaultPrincipal: "requester",
+      },
+    },
     requesterPrincipal: "requester",
     selectedAgent: writable({
       _id: "agent-1",
@@ -131,7 +143,7 @@ vi.mock("../../agentAvailableTools", () => ({
   buildBindingIcons: () => ({}),
   getAgentWebSearchConfig: () => undefined,
   isWebSearchConfigured: () => false,
-  resolveAvailableAgentTools: () => [mocks.tool],
+  resolveAvailableAgentTools: () => [mocks.tool, mocks.secondTool],
   toAgentPromptBindings: () => [],
 }))
 
@@ -177,6 +189,33 @@ describe("operation page tool autocomplete", () => {
         enabledTools: [
           {
             toolName: "ta_inventory_update_row",
+            executionPrincipal: ToolExecutionPrincipal.REQUESTER,
+          },
+        ],
+      })
+    )
+  })
+
+  it("adds several tools with their default configuration in one update", async () => {
+    render(OperationPage)
+
+    await fireEvent.click(screen.getByText("Add all tools"))
+
+    await waitFor(() =>
+      expect(mocks.updateAgentOperation).toHaveBeenCalledTimes(1)
+    )
+    expect(mocks.updateAgentOperation).toHaveBeenCalledWith(
+      "agent-1",
+      "operation-1",
+      expect.objectContaining({
+        promptInstructions: "{{}}",
+        enabledTools: [
+          {
+            toolName: "ta_inventory_update_row",
+            executionPrincipal: ToolExecutionPrincipal.REQUESTER,
+          },
+          {
+            toolName: "ta_orders_list_rows",
             executionPrincipal: ToolExecutionPrincipal.REQUESTER,
           },
         ],

@@ -487,6 +487,12 @@
     scheduleInstructionsAutosave()
   }
 
+  const getDefaultToolConfigs = (tools: AgentTool[]) =>
+    tools.map(tool => ({
+      toolName: tool.runtimeBinding,
+      executionPrincipal: getDefaultToolExecutionPrincipal(tool),
+    }))
+
   const applyGeneratedInstructions = (instructions: string) => {
     if (!operation) {
       return
@@ -494,23 +500,18 @@
     const configuredToolNames = new Set(
       (operation.enabledTools || []).map(config => config.toolName)
     )
-    const generatedToolConfigs = availableTools
-      .filter(
-        tool =>
-          tool.runtimeBinding &&
-          !configuredToolNames.has(tool.runtimeBinding) &&
-          isToolReferenced({ prompt: instructions, tool })
-      )
-      .map(tool => ({
-        toolName: tool.runtimeBinding,
-        executionPrincipal: getDefaultToolExecutionPrincipal(tool),
-      }))
+    const generatedTools = availableTools.filter(
+      tool =>
+        tool.runtimeBinding &&
+        !configuredToolNames.has(tool.runtimeBinding) &&
+        isToolReferenced({ prompt: instructions, tool })
+    )
 
     saveOperation({
       promptInstructions: instructions,
       enabledTools: [
         ...(operation.enabledTools || []),
-        ...generatedToolConfigs,
+        ...getDefaultToolConfigs(generatedTools),
       ],
     })
   }
@@ -1049,8 +1050,23 @@
     await saveOperation(updates)
   }
 
-  const selectEditorTool = (tool: AgentTool) => {
-    beginAddingTool(tool, pendingToolInsertion)
+  const addTools = (toolNames: string[]) => {
+    if (!operation) {
+      return
+    }
+    const tools = availableTools.filter(tool =>
+      toolNames.includes(tool.runtimeBinding)
+    )
+    if (tools.length === 1) {
+      beginAddingTool(tools[0], pendingToolInsertion)
+      return
+    }
+    saveOperation({
+      enabledTools: [
+        ...(operation.enabledTools || []),
+        ...getDefaultToolConfigs(tools),
+      ],
+    })
   }
 
   const cancelAutocompleteToolAddition = () => {
@@ -1166,7 +1182,8 @@
                     {toolSections}
                     bind:toolSearch
                     webSearchEnabled={webSearchConfigured}
-                    onToolClick={selectEditorTool}
+                    allowMultiple={!pendingToolInsertion}
+                    onAddTools={addTools}
                     onClose={cancelAutocompleteToolAddition}
                     onAddApiConnection={() => bb.settings("/connections/apis")}
                     onConfigureWebSearch={() => webSearchConfigModal?.show()}
@@ -1211,7 +1228,7 @@
                         {toolSections}
                         bind:toolSearch
                         webSearchEnabled={webSearchConfigured}
-                        onToolClick={tool => beginAddingTool(tool)}
+                        onAddTools={addTools}
                         onAddApiConnection={() =>
                           bb.settings("/connections/apis")}
                         onConfigureWebSearch={() =>

@@ -13,6 +13,7 @@
   export let disabled: boolean | undefined = undefined
   export let noClose: boolean = false
   export let keyBind: string | undefined = undefined
+  export let checked: boolean | undefined = undefined
 
   $: keys = getKeys(keyBind)
 
@@ -38,6 +39,7 @@
 </script>
 
 <!-- svelte-ignore a11y-click-events-have-key-events -->
+<!-- svelte-ignore a11y-no-noninteractive-tabindex -->
 <li
   on:click={disabled ? null : onClick}
   on:auxclick
@@ -45,7 +47,8 @@
   on:keydown
   class="spectrum-Menu-item"
   class:is-disabled={disabled}
-  role="menuitem"
+  role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
+  aria-checked={checked}
   tabindex="0"
 >
   {#if icon}

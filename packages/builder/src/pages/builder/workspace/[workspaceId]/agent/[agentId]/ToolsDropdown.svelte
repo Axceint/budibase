@@ -10,7 +10,8 @@
     toolSections: Record<string, AgentTool[]>
     toolSearch: string
     webSearchEnabled: boolean
-    onToolClick: (tool: AgentTool) => void
+    allowMultiple?: boolean
+    onAddTools: (toolNames: string[]) => void
     onAddApiConnection: () => void
     onConfigureWebSearch: () => void
     onClose?: () => void
@@ -21,7 +22,8 @@
     toolSections,
     toolSearch = $bindable(""),
     webSearchEnabled = false,
-    onToolClick,
+    allowMultiple = true,
+    onAddTools,
     onAddApiConnection,
     onConfigureWebSearch,
     onClose,
@@ -30,8 +32,21 @@
   let toolsMenu: ActionMenu | undefined
   let toolsMenuElement: HTMLDivElement | undefined
   let searchInput: HTMLInputElement | undefined
+  let multiple = $state(true)
+  let selectedToolNames = $state<string[]>([])
 
-  const focusSearch = async () => {
+  let addLabel = $derived.by(() => {
+    const count = selectedToolNames.length
+    if (!count) {
+      return "Add tools"
+    }
+    return `Add ${count} ${count === 1 ? "tool" : "tools"}`
+  })
+
+  const handleOpen = async () => {
+    // Fixed while open so the menu doesn't change layout as it closes
+    multiple = allowMultiple
+    selectedToolNames = []
     await tick()
     searchInput?.focus()
   }
@@ -46,10 +61,38 @@
     openWebSearchConfig()
   }
 
+  const addTools = (toolNames: string[]) => {
+    onAddTools(toolNames)
+    toolsMenu?.hide()
+  }
+
+  const needsSetup = (tool: AgentTool) =>
+    tool.sourceType === ToolType.SEARCH && !webSearchEnabled
+
+  const getCheckboxIcon = (selected: boolean) => {
+    if (!multiple) {
+      return undefined
+    }
+    return selected ? "check-square" : "square"
+  }
+
+  const selectTool = (tool: AgentTool) => {
+    const toolName = tool.runtimeBinding
+    if (needsSetup(tool)) {
+      openWebSearchConfig()
+    } else if (!multiple) {
+      addTools([toolName])
+    } else if (selectedToolNames.includes(toolName)) {
+      selectedToolNames = selectedToolNames.filter(name => name !== toolName)
+    } else {
+      selectedToolNames = [...selectedToolNames, toolName]
+    }
+  }
+
   const handleKeydown = (event: KeyboardEvent) => {
     const items = Array.from(
       toolsMenuElement?.querySelectorAll<HTMLElement>(
-        '[role="menuitem"]:not(.is-disabled), button:not(:disabled)'
+        '[role^="menuitem"]:not(.is-disabled), button:not(:disabled)'
       ) || []
     )
     const focusableElements = searchInput ? [searchInput, ...items] : items
@@ -89,7 +132,7 @@
 
 <ActionMenu
   bind:this={toolsMenu}
-  on:open={focusSearch}
+  on:open={handleOpen}
   on:close={() => onClose?.()}
   align="right"
   roundedPopover
@@ -142,19 +185,20 @@
               {/if}
             </div>
             {#each toolSections[section] as tool}
+              {@const selectable = multiple && !needsSetup(tool)}
+              {@const selected = selectedToolNames.includes(
+                tool.runtimeBinding
+              )}
               <MenuItem
                 noClose
-                on:click={() => {
-                  if (
-                    tool.sourceType === ToolType.SEARCH &&
-                    !webSearchEnabled
-                  ) {
-                    openWebSearchConfig()
-                    return
-                  }
-                  onToolClick(tool)
-                  toolsMenu?.hide()
-                }}
+                icon={getCheckboxIcon(selected)}
+                iconWeight={selected ? "fill" : "regular"}
+                iconColour={selected
+                  ? "var(--spectrum-global-color-blue-500)"
+                  : undefined}
+                iconHidden={!selectable}
+                checked={selectable ? selected : undefined}
+                on:click={() => selectTool(tool)}
               >
                 <div class="tool-item">
                   <div class="tool-item-icon">
@@ -174,7 +218,7 @@
                   </span>
                   {#if tool.sourceType === ToolType.SEARCH}
                     <div class="web-search-actions">
-                      {#if webSearchEnabled}
+                      {#if webSearchEnabled && !multiple}
                         <Icon
                           name="check"
                           size="S"
@@ -196,6 +240,19 @@
         {/each}
       {/if}
     </div>
+
+    {#if multiple}
+      <div class="tools-menu-footer">
+        <Button
+          cta
+          size="S"
+          disabled={!selectedToolNames.length}
+          on:click={() => addTools(selectedToolNames)}
+        >
+          {addLabel}
+        </Button>
+      </div>
+    {/if}
   </div>
 </ActionMenu>
 
@@ -221,9 +278,17 @@
   }
 
   .tools-menu-content {
-    max-height: 400px;
-    width: 300px;
+    max-height: clamp(200px, calc(100vh - 340px), 600px);
+    width: 420px;
     overflow-y: auto;
+  }
+
+  .tools-menu-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--spacing-m) var(--spectrum-listitem-padding-right)
+      var(--spacing-s) var(--spectrum-listitem-padding-left);
+    border-top: 1px solid var(--spectrum-global-color-gray-200);
   }
 
   .tool-section {
